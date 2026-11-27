@@ -1,0 +1,31 @@
+第三方组件、数据与对应源码
+
+JSBSim Flight Dynamics Model
+引擎运行横幅 v1.2.5.dev1。由 @0x62/jsbsim-wasm 1.2.4-beta.4 分发。
+对应 JSBSim 提交 1a2e114d79af2430db02a4f7a4a85328cdc5d403，LGPL-2.1。源码见 jsbsim-1a2e114d.zip。
+https://github.com/JSBSim-Team/jsbsim/tree/1a2e114d79af2430db02a4f7a4a85328cdc5d403
+
+JSBSim WASM 包和 SDK
+SDK 与绑定由 Benedict Lewis / 0x62 提供。JS SDK 为 MIT，WebAssembly 兼容补丁依据 LGPL-2.1。
+对应源码、补丁、构建脚本和发行元数据见 jsbsim-wasm-1.2.4-beta.4.zip。
+https://github.com/0x62/jsbsim-wasm/tree/v1.2.4-beta.4
+
+C172X 模型数据
+Tony Peden，Models a 1982 Cessna 172P。按原 XML fileheader 的 GPL 声明分发。
+从对应的 JSBSim 源码中保留气动、发动机、螺旋桨、质量平衡、起落架和手飞控制表。
+本版移除了未使用且与当前浏览器 WASM 构建不兼容的航路引导和自动驾驶 XML 段，以及三个来自自动驾驶的舵面输入。
+原模型在上游源码包的 aircraft/c172x 目录。修改后的数据与生成脚本在「海岬飞行源码.zip」。
+https://github.com/JSBSim-Team/jsbsim/blob/1a2e114d79af2430db02a4f7a4a85328cdc5d403/aircraft/c172x/c172x.xml
+
+Three.js 0.187.0
+Copyright © 2010–2026 three.js authors，MIT。许可证见 Three.js-MIT.txt。
+https://github.com/mrdoob/three.js/tree/r187
+
+天空 HDRI
+Kloofendal 48d Partly Cloudy (Pure Sky)，由 Greg Zaal 与 Jarod Guest 提供，Poly Haven，CC0。
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+https://polyhaven.com/license
+
+本地替换与重建
+分发件保留独立的 jsbsim-runtime.js，由 src/runtime.js 通过 esbuild 打包。
+解压对应源码后，可按 SDK 的构建说明编译修改后的 WASM，再替换本项目中的同名 npm 资产并重建，或将重建的 jsbsim-runtime.js 放回 index.html 旁边。

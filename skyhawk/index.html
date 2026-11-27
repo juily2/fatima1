@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14282c">
+<title>海岬飞行 写实版 · Cessna 172P</title>
+<meta name="description" content="以 JSBSim 飞行动力学驱动的离线 3D Cessna 172P 飞行模拟体验。">
+<link rel="icon" href="data:,">
+<style>:root {
+  color-scheme: dark;
+  font: 15px/1.45 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  --paper: #f8f1da;
+  --muted: #b7c7c7;
+  --mint: #bae3ce;
+  --sand: #f4d398;
+  --glass: #102830ce;
+  --edge: #c5e0d632;
+  --edge-soft: #d3ebdc20;
+  --radius: 16px;
+  --margin: clamp(15px, 2.8vw, 45px);
+  --safe-top: max(0px, env(safe-area-inset-top));
+  --safe-bottom: max(0px, env(safe-area-inset-bottom));
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #233c48; color: var(--paper); overscroll-behavior: none; }
+[hidden] { display: none !important; }
+button, input { font: inherit; }
+button { color: inherit; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-tap-highlight-color: transparent; }
+button:disabled { opacity: .52; cursor: default; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--sand); outline-offset: 3px; }
+button svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#simulator { position: relative; width: 100%; height: 100%; height: 100dvh; overflow: hidden; isolation: isolate; }
+#viewport, .frame-shade { position: absolute; inset: 0; }
+#viewport { z-index: 0; }
+#viewport > canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+.frame-shade { z-index: 1; pointer-events: none; background: linear-gradient(#101e2b91 0%, #142c380d 17%, transparent 64%, #0a1a207d 88%, #0a171b9c 100%); }
+.glass { border: 1px solid var(--edge); background: var(--glass); border-radius: var(--radius); box-shadow: 0 14px 35px #09182033; backdrop-filter: blur(15px); }
+
+.sim-top {
+  position: absolute;
+  z-index: 5;
+  top: calc(var(--safe-top) + clamp(14px, 3.25vh, 33px));
+  right: var(--margin);
+  left: var(--margin);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+.identity { display: flex; align-items: center; gap: 12px; white-space: nowrap; text-shadow: 0 2px 10px #082030a6; }
+.identity-mark { width: 53px; height: 53px; border-radius: 15px; color: var(--sand); border: 1px solid #f4d39863; display: grid; place-items: center; background: #112a35a3; }
+.identity-mark svg { width: 37px; height: 37px; }
+.identity h1 { font: 650 clamp(24px, 2.65vw, 40px)/1.12 "Songti SC", "Noto Serif SC", SimSun, serif; letter-spacing: .10em; margin: 0 0 3px; }
+.airframe-name { color: #f2ddbb; font: 600 10px/1.35 "Segoe UI", system-ui, sans-serif; letter-spacing: .19em; }
+.toolbar { display: flex; gap: 6px; justify-content: flex-end; pointer-events: auto; }
+.toolbar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--edge); background: #152a35be; padding: 0 10px; backdrop-filter: blur(9px); font-size: 12px; white-space: nowrap; transition: background .14s, border-color .14s; }
+.toolbar button:hover, .toolbar button[aria-pressed="true"] { background: #2a4b4ce8; border-color: #b5e5cc6c; }
+.toolbar button[aria-expanded="true"] { background: #345451ed; border-color: #b5e5cc6c; }
+.flight-banner { z-index: 4; position: absolute; top: calc(var(--safe-top) + clamp(14px, 3.25vh, 33px) + 50px); right: var(--margin); display: flex; gap: 11px; align-items: center; color: var(--paper); font-size: 12px; white-space: nowrap; text-shadow: 0 1px 6px #0a1b25; pointer-events: none; }
+.flight-badge { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border: 1px solid var(--edge-soft); background: #16303bb8; border-radius: 999px; }
+.flight-badge i, .start-meta i { width: 6px; height: 6px; flex: 0 0 6px; background: var(--mint); box-shadow: 0 0 9px #a3eed480; border-radius: 50%; }
+#wind { color: #efeadc; font-variant-numeric: tabular-nums; }
+.warning { position: absolute; z-index: 4; top: 15%; left: 50%; transform: translateX(-50%); background: #693424ed; color: #ffe1bf; border: 1px solid #ffa4778c; padding: 6px 14px; border-radius: 999px; font-weight: 650; text-align: center; font-size: 13px; width: max-content; max-width: 88%; box-shadow: 0 6px 17px #3b13094f; }
+
+.flight-deck { z-index: 4; position: absolute; left: var(--margin); right: var(--margin); bottom: calc(var(--safe-bottom) + clamp(15px, 2.9vh, 32px)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 13px; pointer-events: none; }
+.telemetry { display: flex; min-width: 340px; overflow: hidden; }
+.attitude { display: grid; place-items: center; width: 127px; padding: 6px 4px; background: #061d272a; border-right: 1px solid var(--edge-soft); }
+#instruments { max-width: 100%; width: 118px; height: 103px; object-fit: contain; }
+.data-indicators { display: grid; grid-template-columns: repeat(2, minmax(94px,1fr)); width: 222px; flex: 1; }
+.data-field { position: relative; padding: 6px 10px 5px; white-space: nowrap; min-width: 0; }
+.data-field:nth-child(even) { border-left: 1px solid var(--edge-soft); }
+.data-field:nth-child(n+3) { border-top: 1px solid var(--edge-soft); }
+.data-name { display: block; color: var(--muted); font-size: 12px; line-height: 1.2; }
+.data-field strong { display: inline-block; margin: 2px 0 0; font-size: clamp(20px, 2vw, 29px); font-weight: 530; line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.data-field .unit { position: absolute; top: 6px; right: 9px; color: #cfbc9f; font-size: 10px; }
+.practice { align-self: end; text-align: center; color: #f5efe1; text-shadow: 0 1px 5px #091f29; min-width: 0; }
+.practice p { margin: 0 auto 9px; padding: 6px 11px; background: #162b37a9; border: 1px solid #e1e5d132; border-radius: 9px; width: fit-content; max-width: 100%; font-size: 12px; }
+.practice p:empty { display: none; }
+.keyboard-guide { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--edge-soft); background: #102630b3; border-radius: 8px; padding: 6px 10px; white-space: nowrap; font-size: 11px; }
+kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline: 3px; height: 19px; border-radius: 4px; border: 1px solid #f6e4b750; color: var(--paper); background: #09192387; font: 550 11px/1 "Segoe UI", sans-serif; }
+.engine-panel { width: min(282px, 100%); padding: 10px 11px 8px; pointer-events: auto; }
+.engine-top { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px; color: var(--muted); font-size: 12px; }
+.small-number, .tachometer, #trim-position { color: var(--sand); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.engine-top strong { font-size: 16px; font-weight: 630; }
+.engine-top span span { margin-left: 3px; font-size: 9px; }
+.throttle-range { --fill: 0%; width: 100%; margin: 7px 0; display: block; height: 20px; cursor: pointer; accent-color: #f2ce8e; }
+.engine-rows { display: flex; justify-content: space-between; align-items: center; gap: 5px; padding-top: 6px; border-top: 1px solid var(--edge-soft); }
+.engine-label { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.flap-box, .trim-box { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.flap-value { min-width: 27px; text-align: center; color: var(--mint); font-size: 12px; }
+.engine-rows button { display: grid; place-items: center; min-width: 24px; height: 25px; padding: 0 5px; border: 1px solid #a5d7ce47; background: #183c47b3; border-radius: 5px; font-size: 12px; }
+.engine-rows button:active, .engine-rows button[aria-pressed="true"], .engine-rows button[data-active="true"] { color: #173238; background: var(--mint); }
+#brakes { min-width: 41px; touch-action: none; }
+.touch-bank { display: none; gap: 6px; pointer-events: auto; }
+.touch-button { flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px; min-width: 0; height: 49px; border-radius: 9px; border: 1px solid var(--edge); background: #18313deb; touch-action: none; font-size: 10px; white-space: nowrap; }
+.touch-button svg { width: 16px; height: 16px; }
+.touch-button:active, .touch-button[data-active="true"], .touch-button[data-held="true"] { background: #d8e0b9; color: #162b30; }
+
+.startup { pointer-events: none; position: absolute; z-index: 6; top: 16.4%; left: var(--margin); right: var(--margin); bottom: 16%; display: flex; align-items: center; }
+.start-card { pointer-events: auto; width: min(420px, 100%); padding: 21px; background: linear-gradient(145deg,#203942ef,#11262feb); box-shadow: 0 20px 50px #09192375; }
+.start-meta { display: flex; align-items: center; gap: 8px; color: var(--mint); font-size: 11px; letter-spacing: .02em; }
+.start-card h2 { margin: 7px 0 15px; font-size: clamp(19px, 2vw, 29px); font-weight: 560; letter-spacing: .03em; }
+.scenario-list { display: grid; grid-template-columns:1fr 1fr; gap: 7px; }
+.scenario { min-width: 0; display: grid; grid-template-columns: 24px 1fr; gap: 10px; width: 100%; align-items: center; min-height: 53px; text-align: left; padding: 7px 11px; background: #1b3743; border: 1px solid #cce5d940; border-radius: 9px; transition: background .15s, border-color .15s; }
+.scenario svg { width: 21px; height: 21px; color: var(--mint); }
+.scenario strong, .scenario small { display: block; }
+.scenario strong { font-size: 14px; font-weight: 630; }
+.scenario small { margin-top: 1px; color: #d0dad2; font-size: 11px; }
+.scenario:hover { background: #2c4e55; border-color: #cce5d96c; }
+.primary-scenario { color: #162e35; background: #edcd97; border-color: #ffe4b4b3; }
+.primary-scenario svg { color: #39565a; }
+.primary-scenario small { color: #3b4a45; }
+.primary-scenario:hover { background: #f7dfb1; }
+.start-settings { display: flex; flex-wrap: wrap; gap: 7px 17px; font-size: 12px; margin-top: 13px; color: #e1ecdf; }
+.start-settings label { display: flex; align-items: center; white-space: nowrap; gap: 4px; cursor: pointer; }
+.start-settings input { width: 15px; height: 15px; accent-color: #e7cb98; margin: 1px 3px 1px 0; cursor: pointer; }
+
+.dialog-shade { position: absolute; z-index: 9; inset: 0; display: grid; place-items: center; padding: 14px; background: #071a24a6; }
+.help-card { max-width: 550px; max-height: 93%; overflow: auto; padding: 19px; background: #142e39f7; }
+.help-card header { display: flex; gap: 19px; align-items: center; justify-content: space-between; }
+.help-card h2 { margin: 0; font-size: 22px; font-weight: 620; }
+.help-card button { padding: 4px 12px; border: 1px solid var(--edge); border-radius: 7px; background: #2a4751; font-size: 12px; }
+.help-grid { display: grid; grid-template-columns: 1fr 1fr; margin: 13px 0; }
+.help-grid div { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; padding: 7px 12px; border-bottom: 1px solid var(--edge-soft); font-size: 12px; }
+.help-grid dd { margin: 0; white-space: nowrap; }
+.help-card p { margin: 0; font-size: 12px; line-height: 1.7; color: #c0d2d0; }
+
+.map-panel { position:absolute; z-index:7; right:var(--margin); top:calc(var(--safe-top) + 109px); width:min(442px, calc(100% - 2 * var(--margin))); max-height:calc(100% - var(--safe-top) - 122px); padding:13px; overflow:auto; background:#132a32f0; }
+.map-head { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:9px; }
+.map-head h2 { font-size:18px; font-weight:620; margin:0; line-height:1.3; }
+#map-size { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.map-actions { display:flex; gap:5px; }
+.map-actions button, #map-destination { border:1px solid var(--edge); border-radius:7px; background:#23434a; color:var(--paper); padding:5px 9px; font-size:12px; }
+.map-actions button[aria-pressed="true"] { background:#4c634f; }
+#map-canvas { display:block; width:100%; height:clamp(200px,48vh,454px); background:#132e3a; border-radius:8px; cursor:crosshair; }
+.map-footer { margin-top:8px; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+#map-destination { min-width:0; flex:1; font-family:inherit; }
+#map-destination:focus-visible { outline:2px solid var(--sand); outline-offset:2px; }
+#map-readout { margin:8px 0 0; color:var(--sand); font-size:12px; min-height:18px; }
+
+@media (max-width: 1030px) {
+  .flight-deck { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+  .telemetry { min-width: 300px; }
+  .attitude { width: 108px; }
+  .data-indicators { width: 195px; }
+  .keyboard-guide { display: none; }
+}
+@media (max-width: 740px) {
+  .identity-mark { width: 41px; height: 41px; border-radius: 10px; }
+  .identity-mark svg { width: 29px; height: 29px; }
+  .identity { gap: 7px; }
+  .identity h1 { font-size: clamp(19px, 4vw, 24px); }
+  .airframe-name { font-size: 8px; letter-spacing: .11em; }
+  .toolbar { gap: 4px; }
+  .toolbar button { height: 34px; min-width: 34px; padding: 0 6px; border-radius: 8px; }
+  .toolbar button span { display: none; }
+  .toolbar button svg { width: 16px; height: 16px; }
+  .flight-banner { top: calc(var(--safe-top) + clamp(14px, 3.25vh, 33px) + 45px); font-size: 10px; gap: 6px; }
+  .flight-deck { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 6px; }
+  .flight-deck .practice { grid-column: 1 / -1; grid-row: 1; }
+  .practice p { margin-bottom: 0; }
+  .telemetry { min-width: 0; }
+  .data-indicators { min-width: 0; width: auto; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .attitude { width: 30%; min-width: 47px; padding: 2px; }
+  #instruments { height: auto; aspect-ratio: 1 / 1; }
+  .data-field { padding: 5px; }
+  .data-field strong { font-size: 20px; }
+  .data-name, .data-field .unit { font-size: 9px; }
+  .data-field .unit { top: 5px; right: 5px; }
+  .engine-panel { padding: 7px 7px 5px; }
+  .engine-rows { gap: 3px; }
+  .engine-rows button { min-width: 20px; height: 22px; padding: 0 3px; }
+  .flap-box, .trim-box { gap: 2px; }
+  .flap-value { min-width: 18px; }
+  #brakes { min-width: 30px; }
+  .engine-label { font-size: 9px; }
+}
+@media (pointer: coarse), (max-width: 740px) {
+  .touch-bank { display: flex; grid-column: 1 / -1; grid-row: 4; }
+  .keyboard-guide { display: none; }
+  #simulator:has(#startup:not([hidden])) .touch-bank { visibility: hidden; }
+}
+@media (max-width: 500px) {
+  .startup { top: 16%; bottom: 25%; justify-content: center; align-items: flex-end; }
+  .start-card { padding: 14px; width: min(336px, 100%); }
+  .identity-mark { display:none; }
+  .scenario-list { grid-template-columns:1fr; gap:6px; }
+  .start-card h2 { margin: 5px 0 9px; }
+  .scenario { min-height: 45px; padding: 5px 8px; }
+  .start-settings { margin-top: 8px; }
+  .help-grid div { padding-inline: 5px; }
+  .data-field .unit { position: static; display: block; margin-top: 1px; line-height: 1; }
+  #simulator:has(#startup:not([hidden])) .flight-deck { visibility: hidden; }
+  .map-panel { top:calc(var(--safe-top) + 103px); padding:9px; }
+  #map-canvas { height:clamp(170px,44vh,388px); }
+}
+@media (max-width: 430px) {
+  .trim-box .engine-label { display: none; }
+  .throttle-range { margin: 4px 0; }
+  .engine-rows { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  #brakes { grid-column: 1 / -1; }
+}
+@media (max-width: 390px) {
+  .identity-mark { display: none; }
+}
+@media (max-width: 375px) {
+  .data-field { padding-inline: 4px; }
+  .data-field strong { font-size: 18px; }
+}
+@media (max-width: 350px) {
+  .toolbar { gap: 2px; }
+  .toolbar button { min-width: 28px; padding:0 5px; }
+}
+@media (max-height: 565px) and (orientation: landscape) {
+  .startup { top: 14%; bottom: 13%; }
+  .start-card { padding: 12px; }
+  .start-card h2 { margin: 4px 0 6px; }
+  .start-settings { margin-top: 7px; }
+  .scenario { min-height: 39px; }
+  .scenario-list { gap: 4px; }
+  .flight-deck { bottom: calc(var(--safe-bottom) + 7px); }
+  .touch-button { height: 37px; gap: 1px; }
+  .start-meta { font-size: 10px; }
+  .map-panel { top:calc(var(--safe-top) + 66px); max-height:calc(100% - var(--safe-top) - 76px); }
+  #map-canvas { height:clamp(115px,47vh,325px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
+#viewport {touch-action:none} #viewport canvas {display:block;width:100%;height:100%} #brakes {touch-action:none}</style>
+</head><body>
+<main id="simulator" aria-label="海岬飞行模拟器">
+  <div id="viewport" aria-label="塞斯纳 172P 三维飞行画面"></div>
+  <div class="frame-shade" aria-hidden="true"></div>
+
+  <header class="sim-top">
+    <div class="identity">
+      <span class="identity-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 25.5c7.8-1.5 11.5-5.3 16.6-10.6L28 9.5l-1.8 6 6.8 2.2-8.1 2.3c-4.8 5.2-9.5 7.1-18.9 7.8m4 3.5h21" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div><h1>海岬飞行</h1><span class="airframe-name">CESSNA 172P SKYHAWK</span></div>
+    </div>
+    <nav class="toolbar" aria-label="模拟器工具">
+      <button type="button" id="toolbar-view" aria-label="切换视角" title="切换视角 · C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-2h6l2 2h4v11H3z"/><circle cx="12" cy="13" r="3"/></svg><span>视角</span></button>
+      <button type="button" id="toolbar-map" aria-label="打开区域航图" aria-expanded="false" aria-controls="map-panel" title="区域航图 · M"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2zm6-2v14m6-12v14"/></svg><span>航图</span></button>
+      <button type="button" id="toolbar-pause" aria-label="暂停飞行" title="暂停飞行 · P" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14m6-14v14"/></svg><span>暂停</span></button>
+      <button type="button" id="toolbar-sound" aria-label="切换声音" title="切换声音" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zm12.5 0a4 4 0 010 6m2-8a7 7 0 010 10"/></svg><span>声音</span></button>
+      <button type="button" id="toolbar-reset" aria-label="重新选择起点" title="重新选择起点"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 1 1 1.5 6M5 5v6h6"/></svg><span>重飞</span></button>
+      <button type="button" id="toolbar-help" aria-label="打开操纵说明" title="操纵说明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M10 9.2a2.2 2.2 0 114 1.2c-.8 1.3-2 1.1-2 2.8m0 2.6v.1"/></svg><span>操纵</span></button>
+    </nav>
+  </header>
+
+  <aside class="flight-banner" aria-label="当前飞行状态">
+    <div class="flight-badge"><i aria-hidden="true"></i><span id="flight-status">待命</span></div>
+    <span id="wind">静风</span>
+  </aside>
+
+  <div id="warning" class="warning" role="alert" hidden></div>
+  <aside id="map-panel" class="map-panel glass" aria-labelledby="map-title" hidden>
+    <header class="map-head"><div><h2 id="map-title">区域航图</h2><span id="map-size">48 × 64 公里</span></div>
+      <div class="map-actions"><button type="button" id="map-zoom" aria-pressed="false">看近场</button><button type="button" id="map-close" aria-label="关闭航图">关闭</button></div>
+    </header>
+    <canvas id="map-canvas" aria-label="北向在上的地形和机场位置图"></canvas>
+    <div class="map-footer">
+      <label for="map-destination">目的地</label>
+      <select id="map-destination"><option value="">选择地标</option></select>
+    </div>
+    <p id="map-readout"></p>
+  </aside>
+
+  <section class="flight-deck" aria-label="飞行仪表和控制">
+    <div class="touch-bank" aria-label="触屏操纵">
+      <button type="button" class="touch-button" data-control="left" aria-label="向左压坡度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg><span>左压</span></button>
+      <button type="button" class="touch-button" data-control="right" aria-label="向右压坡度"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg><span>右压</span></button>
+      <button type="button" class="touch-button" data-control="up" aria-label="推杆低头"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg><span>低头</span></button>
+      <button type="button" class="touch-button" data-control="down" aria-label="拉杆抬头"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg><span>抬头</span></button>
+      <button type="button" class="touch-button rudder-touch" data-control="rudderLeft" aria-label="左舵"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5c-4 0-7 4-7 9m-4-3 4 4 4-4"/></svg><span>左舵</span></button>
+      <button type="button" class="touch-button rudder-touch" data-control="rudderRight" aria-label="右舵"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5c4 0 7 4 7 9m-4-3 4 4 4-4"/></svg><span>右舵</span></button>
+    </div>
+    <div class="telemetry glass">
+      <div class="attitude"><canvas id="instruments" width="156" height="136" aria-label="姿态指示器"></canvas></div>
+      <div class="data-indicators">
+        <div class="data-field"><span class="data-name">指示空速</span><strong id="speed">0</strong><span class="unit">kt</span></div>
+        <div class="data-field"><span class="data-name">海拔高度</span><strong id="altitude">46</strong><span class="unit">ft</span></div>
+        <div class="data-field"><span class="data-name">升降率</span><strong id="vertical-speed">0</strong><span class="unit">ft/min</span></div>
+        <div class="data-field"><span class="data-name">航向</span><strong id="heading">360</strong><span class="unit">°</span></div>
+      </div>
+    </div>
+    <section class="practice" aria-label="飞行提示">
+      <p id="checklist"></p>
+      <span class="keyboard-guide"><kbd>↑</kbd><kbd>↓</kbd> 俯仰 <kbd>←</kbd><kbd>→</kbd> 滚转 <kbd>W</kbd><kbd>S</kbd> 油门</span>
+    </section>
+    <div class="engine-panel glass" aria-label="动力与配平">
+      <div class="engine-top"><label for="throttle">油门</label><span class="small-number"><strong id="power">0</strong><span>%</span></span><span class="tachometer"><strong id="rpm">0</strong><span>RPM</span></span></div>
+      <input id="throttle" class="throttle-range" type="range" min="0" max="100" step="1" value="0" aria-label="油门百分比">
+      <div class="engine-rows">
+        <div class="flap-box"><span class="engine-label">襟翼</span><button id="flaps-up" type="button" aria-label="收一档襟翼" title="收襟翼 · G">−</button><span class="flap-value"><strong id="flap-position">0</strong><span>°</span></span><button id="flaps-down" type="button" aria-label="放一档襟翼" title="放襟翼 · F">+</button></div>
+        <div class="trim-box"><span class="engine-label">配平</span><span id="trim-position">0</span></div>
+        <button id="brakes" type="button" aria-label="按住轮刹" title="按住轮刹 · B">轮刹</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="startup" class="startup" aria-labelledby="startup-title">
+    <div class="start-card glass">
+      <div class="start-meta"><i aria-hidden="true"></i><span id="boot-label" role="status">正在加载 JSBSim 飞行动力学</span></div>
+      <h2 id="startup-title">选择飞行起点</h2>
+      <div class="scenario-list">
+        <button id="launch-runway" class="scenario primary-scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 18H3zm5 2v3m0 3v3m0 3v2"/></svg><span><strong>跑道起飞</strong><small>36 号跑道，停稳待飞</small></span></button>
+        <button id="launch-air" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 7.1-1.6L17 5l2 .3-3.8 6.5 5.8 1v1.4l-7 1.5L11 20l-1.6-.1 1.4-4.1L4 15z"/></svg><span><strong>空中巡航</strong><small>直接体验三轴操纵</small></span></button>
+        <button id="launch-approach" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 13 9m0 0v-5m0 5h-5M3 19h18"/></svg><span><strong>进近着陆</strong><small>对正 36 号跑道练习接地</small></span></button>
+        <button id="launch-valley" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-9 4 7 4-10 5 12M3 20h18"/></svg><span><strong>雪松谷机场</strong><small>从内陆跑道探索山区</small></span></button>
+      </div>
+      <div class="start-settings">
+        <label><input id="training" type="checkbox" checked> 教练辅助</label>
+        <label><input id="crosswind" type="checkbox"> 侧风</label>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-help" class="dialog-shade" hidden aria-labelledby="help-title">
+    <div class="help-card glass">
+      <header><h2 id="help-title">飞行操作</h2><button type="button" id="close-help" aria-label="关闭操纵说明">关闭</button></header>
+      <dl class="help-grid">
+        <div><dt>低头 / 抬头</dt><dd><kbd>↑</kbd> <kbd>↓</kbd></dd></div>
+        <div><dt>左 / 右滚转</dt><dd><kbd>←</kbd> <kbd>→</kbd></dd></div>
+        <div><dt>左 / 右方向舵</dt><dd><kbd>A</kbd> <kbd>D</kbd></dd></div>
+        <div><dt>加 / 减油门</dt><dd><kbd>W</kbd> <kbd>S</kbd></dd></div>
+        <div><dt>纵向配平</dt><dd><kbd>Q</kbd> <kbd>E</kbd></dd></div>
+        <div><dt>放 / 收襟翼</dt><dd><kbd>F</kbd> <kbd>G</kbd></dd></div>
+        <div><dt>轮刹</dt><dd><kbd>B</kbd></dd></div>
+        <div><dt>视角 / 暂停</dt><dd><kbd>C</kbd> <kbd>P</kbd></dd></div>
+        <div><dt>区域航图</dt><dd><kbd>M</kbd></dd></div>
+      </dl>
+      <p>跑道起飞时逐步加油门，指示空速达到约 55 节时轻拉杆。视线保持在跑道延长线上，离地后逐步建立爬升。</p>
+    </div>
+  </section>
+</main>
+
+<script src="jsbsim-runtime.js"></script>
+<script src="flight.js"></script>
+</body></html>

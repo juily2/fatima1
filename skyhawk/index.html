@@ -249,9 +249,15 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
 #simulator[data-aircraft="787-8"] .flap-box { flex-shrink:0; }
 #simulator[data-aircraft="787-8"] .trim-box { flex-shrink:0; }
 
+#boot-progress { display:block; width:100%; height:3px; margin:7px 0 0; accent-color:#aabca7; }
+#boot-progress[hidden], .boot-retry[hidden] { display:none; }
+.boot-retry { margin-top:8px; padding:5px 9px; border:1px solid #b4d3c475; border-radius:6px; background:#24424b; color:#f4edcf; }
+#sky-status:empty { display:none; }
+#sky-status { color:var(--muted); }
+
 #viewport {touch-action:none} #viewport canvas {display:block;width:100%;height:100%} #brakes {touch-action:none}</style>
 </head><body>
-<main id="simulator" aria-label="海岬飞行模拟器">
+<main id="simulator" data-phase="loading" aria-label="海岬飞行模拟器">
   <div id="viewport" aria-label="波音 787-8 三维飞行画面"></div>
   <div class="frame-shade" aria-hidden="true"></div>
 
@@ -323,19 +329,24 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
 
   <section id="startup" class="startup" aria-labelledby="startup-title">
     <div class="start-card glass">
-      <div class="start-meta"><i aria-hidden="true"></i><span id="boot-label" role="status">正在加载 JSBSim 飞行动力学</span></div>
+      <div class="start-meta"><i aria-hidden="true"></i><span id="boot-label" role="status">正在下载飞行组件</span></div>
+      <progress id="boot-progress" aria-label="飞行模拟器加载进度" value="1" max="3"></progress>
+      <button id="boot-retry" class="boot-retry" type="button" hidden>重新加载</button>
       <h2 id="startup-title">选择飞行起点</h2>
-      <label class="aircraft-picker" for="aircraft-type">机型 <select id="aircraft-type"><option value="787-8">波音 787-8 宽体客机</option><option value="c172x">塞斯纳 172P 轻型机</option></select></label>
+      <label class="aircraft-picker" for="aircraft-type">机型 <select id="aircraft-type" disabled><option value="787-8">波音 787-8 宽体客机</option><option value="c172x">塞斯纳 172P 轻型机</option></select></label>
       <div class="scenario-list">
-        <button id="launch-city" class="scenario primary-scenario city-scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9h5v11m0 0V4h8v16m0 0V8h5v12M2 20h20M11 8h2m-2 4h2m-2 4h2"/></svg><span><strong>城市巡航</strong><small>低空飞越海岬市区与港湾</small></span></button>
-        <button id="launch-runway" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 18H3zm5 2v3m0 3v3m0 3v2"/></svg><span><strong>跑道起飞</strong><small>36 号跑道，停稳待飞</small></span></button>
-        <button id="launch-air" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 7.1-1.6L17 5l2 .3-3.8 6.5 5.8 1v1.4l-7 1.5L11 20l-1.6-.1 1.4-4.1L4 15z"/></svg><span><strong>空中巡航</strong><small>直接体验三轴操纵</small></span></button>
-        <button id="launch-approach" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 13 9m0 0v-5m0 5h-5M3 19h18"/></svg><span><strong>进近着陆</strong><small>对正 36 号跑道练习接地</small></span></button>
-        <button id="launch-valley" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-9 4 7 4-10 5 12M3 20h18"/></svg><span><strong>雪松谷机场</strong><small>从内陆跑道探索山区</small></span></button>
+        <button id="launch-city" class="scenario primary-scenario city-scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9h5v11m0 0V4h8v16m0 0V8h5v12M2 20h20M11 8h2m-2 4h2m-2 4h2"/></svg><span><strong>城市巡航</strong><small>低空飞越海岬市区与港湾</small></span></button>
+        <button id="launch-runway" class="scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 18H3zm5 2v3m0 3v3m0 3v2"/></svg><span><strong>跑道起飞</strong><small>36 号跑道，停稳待飞</small></span></button>
+        <button id="launch-air" class="scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 7.1-1.6L17 5l2 .3-3.8 6.5 5.8 1v1.4l-7 1.5L11 20l-1.6-.1 1.4-4.1L4 15z"/></svg><span><strong>空中巡航</strong><small>直接体验三轴操纵</small></span></button>
+        <button id="launch-approach" class="scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 13 9m0 0v-5m0 5h-5M3 19h18"/></svg><span><strong>进近着陆</strong><small>对正 36 号跑道练习接地</small></span></button>
+        <button id="launch-flare" class="scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M4 7l8 6h7m-9 2 2-2 1-3M4 21h16"/></svg><span><strong>接地练习</strong><small>从 36 号跑道近场开始</small></span></button>
+        <button id="launch-valley" class="scenario" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-9 4 7 4-10 5 12M3 20h18"/></svg><span><strong>雪松谷机场</strong><small>从内陆跑道探索山区</small></span></button>
       </div>
       <div class="start-settings">
         <label><input id="training" type="checkbox" checked> 教练辅助</label>
         <label><input id="crosswind" type="checkbox"> 侧风</label>
+        <label><input id="sky-detail" type="checkbox" disabled> 高清天空</label>
+        <span id="sky-status" role="status"></span>
       </div>
     </div>
   </section>
@@ -359,6 +370,34 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
   </section>
 </main>
 
-<script src="jsbsim-runtime.js"></script>
-<script src="flight.js?v=city-787"></script>
+<script>(() => {
+  const simulator = document.getElementById('simulator');
+  const label = document.getElementById('boot-label');
+  const progress = document.getElementById('boot-progress');
+  const retry = document.getElementById('boot-retry');
+  const loadDeadline = setTimeout(() => {
+    if (simulator.dataset.phase !== 'loading') return;
+    retry.hidden = false;
+    if (progress.value === 1) label.textContent = '飞行组件仍在下载，你可以等待或重新加载。';
+  }, 10000);
+  retry.addEventListener('click', () => location.reload());
+  window.addEventListener('error', (event) => {
+    const script = event.target;
+    if (!(script instanceof HTMLScriptElement) || !script.hasAttribute('data-flight-core')) return;
+    simulator.dataset.phase = 'error';
+    label.textContent = '飞行组件下载失败，请重新加载。';
+    progress.hidden = true;
+    retry.hidden = false;
+  }, true);
+  new MutationObserver(() => {
+    const mode = simulator.dataset.phase;
+    if (mode === 'loading') return;
+    clearTimeout(loadDeadline);
+    progress.hidden = true;
+    retry.hidden = mode !== 'error';
+  }).observe(simulator, {attributes:true,attributeFilter:['data-phase']});
+})();
+</script>
+<script defer data-flight-core src="jsbsim-runtime.js"></script>
+<script defer data-flight-core src="flight.js?v=quickstart-1"></script>
 </body></html>

@@ -17,6 +17,10 @@ Tony Peden，Models a 1982 Cessna 172P。按原 XML fileheader 的 GPL 声明分
 原模型在上游源码包的 aircraft/c172x 目录。修改后的数据与生成脚本在「海岬飞行源码.zip」。
 https://github.com/JSBSim-Team/jsbsim/blob/1a2e114d79af2430db02a4f7a4a85328cdc5d403/aircraft/c172x/c172x.xml
 
+787-8 模型数据
+来自 JSBSim 对应提交的 aircraft/787-8，模型作者 Narendran Muraleedharan、Dwayne Gable 和 Nicky Ivy。保留上游 787-8、Trent 1000 和 direct 推力模型。完整作者记录及原始文件均见上游源码包。
+https://github.com/JSBSim-Team/jsbsim/tree/1a2e114d79af2430db02a4f7a4a85328cdc5d403/aircraft/787-8
+
 Three.js 0.187.0
 Copyright © 2010–2026 three.js authors，MIT。许可证见 Three.js-MIT.txt。
 https://github.com/mrdoob/three.js/tree/r187

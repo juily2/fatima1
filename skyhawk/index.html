@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#14282c">
-<title>海岬飞行 写实版 · Cessna 172P</title>
-<meta name="description" content="以 JSBSim 飞行动力学驱动的离线 3D Cessna 172P 飞行模拟体验。">
+<title>海岬飞行 · 787-8 城市飞行</title>
+<meta name="description" content="以 JSBSim 飞行动力学驱动的离线 3D 飞行模拟体验，可驾驶波音 787-8 和塞斯纳 172P 飞越海岬城市与港湾。">
 <link rel="icon" href="data:,">
 <style>:root {
   color-scheme: dark;
@@ -229,16 +229,36 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
   *, *::before, *::after { transition: none !important; }
 }
 
+.aircraft-picker { display:grid; grid-template-columns:auto 1fr; align-items:center; gap:10px; margin:-3px 0 9px; color:#d6e4dd; font-size:12px; }
+.aircraft-picker select { width:100%; min-height:30px; border:1px solid #b9d6cb67; border-radius:6px; padding:4px 8px; color:#e9efe2; background:#1c3944; }
+.city-scenario { grid-column:1/-1; }
+.scenario[hidden], #gear-toggle[hidden] { display:none; }
+#gear-toggle { min-height:27px; padding:4px 6px; border-radius:5px; border:1px solid #c6ded85c; background:#1f3a43; color:#e3e9dc; white-space:nowrap; font-size:10px; }
+#gear-toggle[aria-pressed=true] { border-color:#a8dabb; color:#c4eed2; }
+@media (max-width:500px) {
+  .startup { top:13%; bottom:19%; }
+  .scenario-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .scenario { gap:4px; grid-template-columns:18px 1fr; min-height:45px; }
+  .scenario svg { width:15px;height:15px; }
+  .scenario small { font-size:10px; }
+  .city-scenario { grid-template-columns:22px 1fr; }
+  #gear-toggle { grid-column:1/-1; }
+}
+
+#simulator[data-aircraft="787-8"] .engine-rows { flex-wrap:wrap; }
+#simulator[data-aircraft="787-8"] .flap-box { flex-shrink:0; }
+#simulator[data-aircraft="787-8"] .trim-box { flex-shrink:0; }
+
 #viewport {touch-action:none} #viewport canvas {display:block;width:100%;height:100%} #brakes {touch-action:none}</style>
 </head><body>
 <main id="simulator" aria-label="海岬飞行模拟器">
-  <div id="viewport" aria-label="塞斯纳 172P 三维飞行画面"></div>
+  <div id="viewport" aria-label="波音 787-8 三维飞行画面"></div>
   <div class="frame-shade" aria-hidden="true"></div>
 
   <header class="sim-top">
     <div class="identity">
       <span class="identity-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 25.5c7.8-1.5 11.5-5.3 16.6-10.6L28 9.5l-1.8 6 6.8 2.2-8.1 2.3c-4.8 5.2-9.5 7.1-18.9 7.8m4 3.5h21" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <div><h1>海岬飞行</h1><span class="airframe-name">CESSNA 172P SKYHAWK</span></div>
+      <div><h1>海岬飞行</h1><span id="airframe-name" class="airframe-name">BOEING 787-8 DREAMLINER</span></div>
     </div>
     <nav class="toolbar" aria-label="模拟器工具">
       <button type="button" id="toolbar-view" aria-label="切换视角" title="切换视角 · C"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-2h6l2 2h4v11H3z"/><circle cx="12" cy="13" r="3"/></svg><span>视角</span></button>
@@ -291,12 +311,12 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
       <span class="keyboard-guide"><kbd>↑</kbd><kbd>↓</kbd> 俯仰 <kbd>←</kbd><kbd>→</kbd> 滚转 <kbd>W</kbd><kbd>S</kbd> 油门</span>
     </section>
     <div class="engine-panel glass" aria-label="动力与配平">
-      <div class="engine-top"><label for="throttle">油门</label><span class="small-number"><strong id="power">0</strong><span>%</span></span><span class="tachometer"><strong id="rpm">0</strong><span>RPM</span></span></div>
+      <div class="engine-top"><label for="throttle">油门</label><span class="small-number"><strong id="power">0</strong><span>%</span></span><span class="tachometer"><strong id="rpm">0</strong><span id="engine-unit">N1 %</span></span></div>
       <input id="throttle" class="throttle-range" type="range" min="0" max="100" step="1" value="0" aria-label="油门百分比">
       <div class="engine-rows">
         <div class="flap-box"><span class="engine-label">襟翼</span><button id="flaps-up" type="button" aria-label="收一档襟翼" title="收襟翼 · G">−</button><span class="flap-value"><strong id="flap-position">0</strong><span>°</span></span><button id="flaps-down" type="button" aria-label="放一档襟翼" title="放襟翼 · F">+</button></div>
         <div class="trim-box"><span class="engine-label">配平</span><span id="trim-position">0</span></div>
-        <button id="brakes" type="button" aria-label="按住轮刹" title="按住轮刹 · B">轮刹</button>
+        <button id="gear-toggle" type="button" aria-pressed="false" title="收放起落架 · L">起落架</button><button id="brakes" type="button" aria-label="按住轮刹" title="按住轮刹 · B">轮刹</button>
       </div>
     </div>
   </section>
@@ -305,8 +325,10 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
     <div class="start-card glass">
       <div class="start-meta"><i aria-hidden="true"></i><span id="boot-label" role="status">正在加载 JSBSim 飞行动力学</span></div>
       <h2 id="startup-title">选择飞行起点</h2>
+      <label class="aircraft-picker" for="aircraft-type">机型 <select id="aircraft-type"><option value="787-8">波音 787-8 宽体客机</option><option value="c172x">塞斯纳 172P 轻型机</option></select></label>
       <div class="scenario-list">
-        <button id="launch-runway" class="scenario primary-scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 18H3zm5 2v3m0 3v3m0 3v2"/></svg><span><strong>跑道起飞</strong><small>36 号跑道，停稳待飞</small></span></button>
+        <button id="launch-city" class="scenario primary-scenario city-scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V9h5v11m0 0V4h8v16m0 0V8h5v12M2 20h20M11 8h2m-2 4h2m-2 4h2"/></svg><span><strong>城市巡航</strong><small>低空飞越海岬市区与港湾</small></span></button>
+        <button id="launch-runway" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10l4 18H3zm5 2v3m0 3v3m0 3v2"/></svg><span><strong>跑道起飞</strong><small>36 号跑道，停稳待飞</small></span></button>
         <button id="launch-air" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 7.1-1.6L17 5l2 .3-3.8 6.5 5.8 1v1.4l-7 1.5L11 20l-1.6-.1 1.4-4.1L4 15z"/></svg><span><strong>空中巡航</strong><small>直接体验三轴操纵</small></span></button>
         <button id="launch-approach" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 13 9m0 0v-5m0 5h-5M3 19h18"/></svg><span><strong>进近着陆</strong><small>对正 36 号跑道练习接地</small></span></button>
         <button id="launch-valley" class="scenario" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 17 5-9 4 7 4-10 5 12M3 20h18"/></svg><span><strong>雪松谷机场</strong><small>从内陆跑道探索山区</small></span></button>
@@ -330,13 +352,13 @@ kbd { display: inline-grid; place-items: center; min-width: 19px; padding-inline
         <div><dt>放 / 收襟翼</dt><dd><kbd>F</kbd> <kbd>G</kbd></dd></div>
         <div><dt>轮刹</dt><dd><kbd>B</kbd></dd></div>
         <div><dt>视角 / 暂停</dt><dd><kbd>C</kbd> <kbd>P</kbd></dd></div>
-        <div><dt>区域航图</dt><dd><kbd>M</kbd></dd></div>
+        <div><dt>区域航图</dt><dd><kbd>M</kbd></dd></div><div><dt>客机起落架</dt><dd><kbd>L</kbd></dd></div>
       </dl>
-      <p>跑道起飞时逐步加油门，指示空速达到约 55 节时轻拉杆。视线保持在跑道延长线上，离地后逐步建立爬升。</p>
+      <p>按 W 加油门并保持跑道中线。空速到达提示值后轻拉杆。787-8 离地后可按 L 收起落架。</p>
     </div>
   </section>
 </main>
 
 <script src="jsbsim-runtime.js"></script>
-<script src="flight.js"></script>
+<script src="flight.js?v=city-787"></script>
 </body></html>
